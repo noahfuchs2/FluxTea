@@ -2,25 +2,30 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#2c3e50">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Berechne die perfekte Teetemperatur mit Eis oder Wasser.">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700&display=swap" rel="stylesheet">
-    <title>Flux Tea</title>
-    
-    <!-- PWA Manifest Link (optional, wenn Sie später eine manifest.json anlegen) -->
+    <meta name="theme-color" content="#F2F2F7">
+    <title>FluxTea</title>
+
+    <!-- App-Icons: Browser-Tab, PWA-Installation & iOS Home-Screen -->
+    <link rel="icon" href="favicon.ico" sizes="48x48">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css">
-    
+
     <!-- iOS Support -->
-    <link rel="apple-touch-icon" href="icon.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="theme-color" content="#2c3e50">
+    <meta name="apple-mobile-web-app-title" content="FluxTea">
+
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
     <header>
+        <img src="icon-192.png" alt="" class="app-icon" width="52" height="52">
         <h1>FluxTea</h1>
     </header>
 
@@ -29,12 +34,12 @@
         <!-- Ergebnis Karte: High End Dark Mode -->
         <div class="result-card">
             <div class="result-header">Mischverhältnis</div>
-            <div class="result-flex">
+            <div class="result-flex" aria-live="polite">
                 <div class="res-box">
                     <span class="res-val" id="res_hot">0</span>
                     <span class="res-unit">g Heiß</span>
                 </div>
-                <div class="res-plus">+</div>
+                <div class="res-plus" aria-hidden="true">+</div>
                 <div class="res-box highlight-box">
                     <span class="res-val" id="res_cold">0</span>
                     <span class="res-unit" id="res_type_text">g Eis</span>
@@ -53,7 +58,7 @@
             <div class="list-item">
                 <label for="vol">Kannenvolumen</label>
                 <div class="input-wrapper">
-                    <input type="number" id="vol" value="360" inputmode="numeric" pattern="[0-9]*">
+                    <input type="number" id="vol" value="360" min="1" max="10000" inputmode="numeric" pattern="[0-9]*">
                     <span class="unit">ml</span>
                 </div>
             </div>
@@ -123,15 +128,16 @@
             </details>
         </div>
 
-        <!-- iOS Install Prompt -->
-        <div id="ios-install-prompt" class="install-prompt hidden">
+        <!-- Install Prompt (iOS: Home-Screen-Hinweis, andere Plattformen: Installations-Button) -->
+        <div id="install-prompt" class="install-prompt hidden">
             <div class="prompt-header">
-                <img src="icon-192.png" alt="Icon" class="prompt-icon">
+                <img src="icon-192.png" alt="" class="prompt-icon">
                 <div class="prompt-text">
                     <strong>FluxTea installieren</strong>
-                    <span>Für das beste Erlebnis zum Home-Bildschirm hinzufügen.</span>
+                    <span id="prompt-subtitle">Für das beste Erlebnis zum Home-Bildschirm hinzufügen.</span>
                 </div>
-                <button id="close-prompt" class="prompt-close">✕</button>
+                <button id="prompt-action" class="prompt-action hidden">Installieren</button>
+                <button id="close-prompt" class="prompt-close" aria-label="Hinweis schließen">✕</button>
             </div>
             <div class="prompt-arrow"></div>
         </div>
@@ -139,25 +145,5 @@
     </main>
 
     <script src="script.js"></script>
-    <!-- Script zum Befüllen der Select-Optionen (Ranges) -->
-    <script>
-        // Hilfsfunktion um Zahlen-Ranges zu erstellen
-        function populateSelect(id, start, end, selected, step = 1) {
-            const el = document.getElementById(id);
-            el.innerHTML = '';
-            for (let i = start; i <= end; i += step) {
-                const opt = document.createElement('option');
-                opt.value = i;
-                opt.text = i + " °C";
-                if (i === selected) opt.selected = true;
-                el.appendChild(opt);
-            }
-        }
-
-        // Ranges initialisieren (Damit das Rad schön voll ist)
-        populateSelect('t_target', 20, 80, 54); // Trinktemp 20-80
-        populateSelect('t_hot', 60, 100, 90);   // Tee Temp 60-100
-        populateSelect('t_cold_water', 4, 25, 10); // Kaltwasser 4-25
-    </script>
 </body>
 </html>
