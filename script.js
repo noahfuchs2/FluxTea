@@ -20,6 +20,58 @@ const els = {
     log: document.getElementById('formula-log')
 };
 
+// Hilfsfunktion um Zahlen-Ranges zu erstellen
+function populateSelect(id, start, end, selected, step = 1) {
+    const el = document.getElementById(id);
+    el.innerHTML = '';
+    for (let i = start; i <= end; i += step) {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.text = i + " °C";
+        if (i === selected) opt.selected = true;
+        el.appendChild(opt);
+    }
+}
+
+// Ranges initialisieren (Damit das Rad schön voll ist)
+populateSelect('t_target', 20, 80, 54); // Trinktemp 20-80
+populateSelect('t_hot', 60, 100, 90);   // Tee Temp 60-100
+populateSelect('t_cold_water', 4, 25, 10); // Kaltwasser 4-25
+
+// --- Einstellungen dauerhaft speichern (localStorage) ---
+const STORAGE_KEY = 'fluxtea-settings';
+
+function saveSettings() {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            vol: els.vol.value,
+            t_target: els.t_target.value,
+            t_hot: els.t_hot.value,
+            method: els.method.value,
+            t_cold_ice: els.t_cold_ice.value,
+            t_cold_water: els.t_cold_water.value
+        }));
+    } catch (e) { /* z.B. privater Modus – egal */ }
+}
+
+function setSelectValue(select, value) {
+    if (value === undefined || value === null) return;
+    const hasOption = Array.from(select.options).some(o => o.value === String(value));
+    if (hasOption) select.value = String(value);
+}
+
+function loadSettings() {
+    try {
+        const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        if (s.vol !== undefined) els.vol.value = s.vol;
+        setSelectValue(els.t_target, s.t_target);
+        setSelectValue(els.t_hot, s.t_hot);
+        setSelectValue(els.method, s.method);
+        setSelectValue(els.t_cold_ice, s.t_cold_ice);
+        setSelectValue(els.t_cold_water, s.t_cold_water);
+    } catch (e) { /* defekter Speicher – Defaults nutzen */ }
+}
+
 // Event Listener für alle Inputs
 [els.vol, els.t_target, els.t_hot, els.t_cold_ice, els.t_cold_water].forEach(el => {
     el.addEventListener('input', calculate); // Für Tippen
@@ -35,17 +87,17 @@ function toggleMethod() {
     if(els.method.value === 'ice') {
         els.iceGroup.classList.remove('hidden');
         els.waterGroup.classList.add('hidden');
-        els.resTypeText.innerText = "2. Eiswürfel";
+        els.resTypeText.innerText = "g Eis";
     } else {
         els.iceGroup.classList.add('hidden');
         els.waterGroup.classList.remove('hidden');
-        els.resTypeText.innerText = "2. Kaltes Wasser";
+        els.resTypeText.innerText = "g Wasser";
     }
 }
 
 function calculate() {
     // Werte parsen (Fallback auf 0 um NaN zu vermeiden)
-    const V_total = parseFloat(els.vol.value) || 0;
+    const V_total = Math.max(0, parseFloat(els.vol.value) || 0);
     const T_target = parseFloat(els.t_target.value) || 0;
     const T_hot = parseFloat(els.t_hot.value) || 0;
     const method = els.method.value;
@@ -53,7 +105,14 @@ function calculate() {
     let m_hot = 0, m_cold = 0;
     let logHTML = "";
 
-    if (method === 'water') {
+    if (T_target >= T_hot) {
+        // Zieltemperatur liegt auf oder über der Tee-Temperatur: keine Kühlung nötig
+        m_hot = V_total;
+        logHTML += createStepLog("Hinweis",
+            "Die Zieltemperatur liegt über der Tee-Temperatur.",
+            "Es ist keine Kühlung nötig – der Tee wird unverdünnt serviert."
+        );
+    } else if (method === 'water') {
         // --- WASSER LOGIK ---
         const T_cold = parseFloat(els.t_cold_water.value) || 0;
         
@@ -120,6 +179,8 @@ function calculate() {
     els.resCold.innerText = Math.round(m_cold);
     els.resTotal.innerText = Math.round(m_hot + m_cold);
     els.log.innerHTML = logHTML;
+
+    saveSettings();
 }
 
 function createStepLog(title, ...rows) {
@@ -129,35 +190,79 @@ function createStepLog(title, ...rows) {
             </div>`;
 }
 
-// Initialer Start
-calculate();
+// --- Installations-Hinweis (iOS: Home-Screen, andere Plattformen: Install-Button) ---
+const PROMPT_DISMISS_KEY = 'fluxtea-prompt-dismissed';
+let deferredInstallEvent = null;
 
+function setupInstallPrompt() {
+    const prompt = document.getElementById('install-prompt');
+    const promptAction = document.getElementById('prompt-action');
+    const promptSubtitle = document.getElementById('prompt-subtitle');
 
+    const dismiss = () => {
+        prompt.classList.add('hidden');
+        try { sessionStorage.setItem(PROMPT_DISMISS_KEY, '1'); } catch (e) { /* egal */ }
+    };
 
+    document.getElementById('close-prompt').addEventListener('click', dismiss);
 
+    let dismissed = false;
+    try { dismissed = sessionStorage.getItem(PROMPT_DISMISS_KEY) === '1'; } catch (e) { /* egal */ }
+    if (dismissed) return;
 
-
-
-
-// iOS Install Detection
-function showInstallPrompt() {
     // 1. Prüfen ob iOS (iPhone/iPad/iPod)
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
     
     // 2. Prüfen ob bereits im "Standalone" (App) Modus
-    const isStandalone = window.navigator.standalone === true;
+    const isStandalone = window.navigator.standalone === true
+        || window.matchMedia('(display-mode: standalone)').matches;
 
-    // Nur zeigen wenn iOS UND NICHT installiert
     if (isIOS && !isStandalone) {
-        const prompt = document.getElementById('ios-install-prompt');
-        prompt.classList.remove('hidden');
-
-        // Schließen Button Logik
-        document.getElementById('close-prompt').addEventListener('click', () => {
-            prompt.classList.add('hidden');
-        });
+        // iOS: Hinweis auf "Teilen -> Zum Home-Bildschirm"
+        prompt.classList.add('ios');
+        promptSubtitle.innerText = 'Tippe auf Teilen und dann auf „Zum Home-Bildschirm“.';
+        setTimeout(() => prompt.classList.remove('hidden'), 2000);
     }
+
+    // Andere Plattformen: Installations-Button anbieten, sobald der Browser es erlaubt
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallEvent = e;
+        if (isIOS || isStandalone) return;
+        promptAction.classList.remove('hidden');
+        promptSubtitle.innerText = 'Als App installieren – für schnellen Zugriff.';
+        prompt.classList.remove('hidden');
+    });
+
+    promptAction.addEventListener('click', async () => {
+        if (!deferredInstallEvent) return;
+        deferredInstallEvent.prompt();
+        try {
+            const choice = await deferredInstallEvent.userChoice;
+            if (choice && choice.outcome === 'accepted') {
+                prompt.classList.add('hidden');
+            }
+        } catch (e) { /* egal */ }
+        deferredInstallEvent = null;
+    });
+
+    window.addEventListener('appinstalled', () => {
+        prompt.classList.add('hidden');
+        deferredInstallEvent = null;
+    });
 }
 
-// Kurz warten damit die Seite erst lädt
-setTimeout(showInstallPrompt, 2000); 
+// --- Service Worker registrieren (Voraussetzung für PWA-Installation) ---
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch((err) => {
+            console.warn('[ServiceWorker] Registrierung fehlgeschlagen:', err);
+        });
+    });
+}
+
+// --- Initialer Start: Reihenfolge ist wichtig ---
+loadSettings();
+toggleMethod();
+calculate();
+setupInstallPrompt();

@@ -20,18 +20,29 @@ body {
 }
 
 header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
     padding: 20px 20px 5px 20px;
     background: var(--ios-bg); /* Verschmilzt mit Hintergrund */
 }
 
+.app-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 13px; /* iOS-artige Rundung */
+    box-shadow: 0 4px 14px rgba(0,0,0,0.14);
+    flex-shrink: 0;
+}
+
 header h1 {
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     font-size: 2.1rem;
     font-weight: 800;
     letter-spacing: -0.5px;
     color: var(--brand-dark);
     margin: 0;
     text-align: left; /* iOS Title Style */
-    padding-left: 10px;
 }
 
 .container {
@@ -306,6 +317,24 @@ summary::-webkit-details-marker { display: none; }
     margin-bottom: 2px;
 }
 
+.prompt-action {
+    background: var(--ios-blue);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    padding: 8px 14px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.prompt-action:active {
+    opacity: 0.8;
+}
+
 .prompt-close {
     background: none;
     border: none;
@@ -315,8 +344,9 @@ summary::-webkit-details-marker { display: none; }
     cursor: pointer;
 }
 
-/* Pfeil der nach unten auf den Teilen-Button zeigt */
+/* Pfeil der nach unten auf den Teilen-Button zeigt (nur iOS) */
 .prompt-arrow {
+    display: none;
     position: absolute;
     bottom: -8px;
     left: 50%;
@@ -326,6 +356,10 @@ summary::-webkit-details-marker { display: none; }
     border-left: 10px solid transparent;
     border-right: 10px solid transparent;
     border-top: 10px solid rgba(255, 255, 255, 0.9);
+}
+
+.install-prompt.ios .prompt-arrow {
+    display: block;
 }
 
 .hidden { display: none; }
